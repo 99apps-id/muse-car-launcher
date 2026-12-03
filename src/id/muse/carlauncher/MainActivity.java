@@ -183,7 +183,8 @@ public class MainActivity extends Activity implements LocationListener {
                 : THEME_DARK.equals(themeMode) ? "Gelap" : "Auto";
         String eff = THEME_AUTO.equals(themeMode) ? (darkTheme ? " · Gelap" : " · Terang") : "";
         themeView.setText("Tema: " + label + eff + "  ▾");
-        themeView.setTextColor(cTextDim);
+        themeView.setTextColor(cText);
+        themeView.setBackground(panelBg(cPanelStrong, 14));
     }
 
     private void showThemeChooser() {
@@ -274,12 +275,6 @@ public class MainActivity extends Activity implements LocationListener {
         dateView.setShadowLayer(6f, 0f, 2f, cShadow);
         clockBox.addView(clockView);
         clockBox.addView(dateView);
-        themeView = text("", 15, cTextDim, false);
-        themeView.setPadding(0, dp(8), 0, 0);
-        themeView.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { showThemeChooser(); }
-        });
-        clockBox.addView(themeView);
         top.addView(clockBox);
 
         speedBox = new LinearLayout(this);
@@ -301,6 +296,24 @@ public class MainActivity extends Activity implements LocationListener {
         speedBox.addView(gpsStatusView);
         top.addView(speedBox);
         left.addView(top);
+
+        // Baris tema: baris sendiri setinggi tetap di bawah jam — v1.11/v1.12
+        // menaruh label ini di dalam kotak jam dan ia terjepit tak terlihat
+        // (jam 84sp + tanggal dua baris menghabiskan tinggi kotak).
+        LinearLayout themeRow = new LinearLayout(this);
+        themeRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams themeRowLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(42));
+        themeRowLp.setMargins(0, dp(8), 0, 0);
+        themeRow.setLayoutParams(themeRowLp);
+        themeView = text("", 16, cText, false);
+        themeView.setPadding(dp(14), dp(6), dp(14), dp(6));
+        themeView.setBackground(panelBg(cPanelStrong, 14));
+        themeView.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { showThemeChooser(); }
+        });
+        themeRow.addView(themeView);
+        left.addView(themeRow);
 
         // Kisi ubin pintasan 3x3 — target sentuh besar untuk dipakai berkendara
         GridLayout grid = new GridLayout(this);
