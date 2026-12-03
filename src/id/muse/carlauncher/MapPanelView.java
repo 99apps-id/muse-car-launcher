@@ -33,6 +33,18 @@ public class MapPanelView extends View {
     private double lat = -6.200000; // Jakarta, sampai GPS memberi posisi asli
     private double lon = 106.816666;
     private boolean hasFix = false;
+    private boolean darkMode = true;
+    private final Paint dimPaint = new Paint();
+
+    /** Mode gelap: ubin peta diredupkan agar tidak menyilaukan di malam hari. */
+    public void setDarkMode(boolean dark) {
+        darkMode = dark;
+        dimPaint.setColor(Color.argb(108, 4, 8, 18));
+        placeholder.setColor(dark ? Color.rgb(18, 26, 40) : Color.rgb(198, 213, 225));
+        labelBg.setColor(dark ? Color.argb(170, 8, 12, 20) : Color.argb(165, 255, 255, 255));
+        labelText.setColor(dark ? Color.argb(220, 255, 255, 255) : Color.argb(230, 17, 30, 46));
+        invalidate();
+    }
 
     private final Map<String, Bitmap> memory = new HashMap<>();
     private final ExecutorService net = Executors.newSingleThreadExecutor();
@@ -48,6 +60,7 @@ public class MapPanelView extends View {
         super(ctx);
         cacheDir = new File(ctx.getCacheDir(), "osm-tiles");
         if (!cacheDir.exists()) cacheDir.mkdirs();
+        dimPaint.setColor(Color.argb(108, 4, 8, 18));
         placeholder.setColor(Color.rgb(18, 26, 40));
         dotFill.setColor(Color.rgb(43, 125, 233));
         dotFill.setStyle(Paint.Style.FILL);
@@ -98,6 +111,10 @@ public class MapPanelView extends View {
                     canvas.drawRect(dx, dy, dx + TILE, dy + TILE, placeholder);
                 }
             }
+        }
+
+        if (darkMode) {
+            canvas.drawRect(0, 0, w, h, dimPaint);
         }
 
         // Titik posisi di tengah panel

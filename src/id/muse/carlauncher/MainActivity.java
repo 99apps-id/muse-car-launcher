@@ -62,9 +62,149 @@ public class MainActivity extends Activity implements LocationListener {
     private LocationManager locationManager;
     private boolean gpsActive = false;
 
+    // ------------------------------------------------------------ Tema (Auto / Terang / Gelap)
+    private static final String THEME_AUTO = "auto";
+    private static final String THEME_LIGHT = "terang";
+    private static final String THEME_DARK = "gelap";
+    private String themeMode = THEME_AUTO;
+    private boolean darkTheme = true;
+
+    // Palet aktif — diisi applyPalette() dari tema yang sedang berlaku.
+    private int cScrim, cPanelSpeed, cPanel, cPanelStrong, cStroke;
+    private int cText, cTextDate, cTextDim, cTextFaint, cAccent, cIcon, cIconHole, cShadow;
+
+    // Acuan tampilan yang warnanya diganti langsung saat tema berubah.
+    private View scrimView;
+    private LinearLayout speedBox, mapFrame, musicBar;
+    private TextView unitView, themeView;
+    private ImageView artView, prevBtn, nextBtn;
+    private boolean artIsNote = false;
+    private final java.util.List<TextView> tileLabels = new java.util.ArrayList<>();
+    private final java.util.List<ImageView> themedIcons = new java.util.ArrayList<>();
+    private final java.util.List<Integer> themedIconKinds = new java.util.ArrayList<>();
+    private static final int ICON_GEAR = 1, ICON_PHONE = 2, ICON_GRID = 3;
+
+    private void loadTheme() {
+        themeMode = prefs().getString("theme_mode", THEME_AUTO);
+        darkTheme = resolveDark();
+        applyPalette();
+    }
+
+    /** Tema gelap berlaku? Auto = gelap pukul 18.00-05.59, terang di luar itu. */
+    private boolean resolveDark() {
+        if (THEME_LIGHT.equals(themeMode)) return false;
+        if (THEME_DARK.equals(themeMode)) return true;
+        int h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        return h < 6 || h >= 18;
+    }
+
+    private void applyPalette() {
+        if (darkTheme) {
+            cScrim = Color.argb(104, 5, 9, 16);
+            cPanelSpeed = Color.argb(148, 16, 24, 38);
+            cPanel = Color.argb(160, 10, 15, 24);
+            cPanelStrong = Color.argb(168, 10, 15, 24);
+            cStroke = Color.argb(36, 255, 255, 255);
+            cText = Color.WHITE;
+            cTextDate = Color.rgb(203, 213, 225);
+            cTextDim = Color.rgb(160, 175, 195);
+            cTextFaint = Color.rgb(120, 135, 155);
+            cAccent = Color.rgb(94, 234, 212);
+            cIcon = Color.rgb(226, 232, 240);
+            cIconHole = Color.rgb(22, 32, 48);
+            cShadow = Color.argb(170, 0, 0, 0);
+        } else {
+            cScrim = Color.argb(92, 240, 244, 248);
+            cPanelSpeed = Color.argb(205, 255, 255, 255);
+            cPanel = Color.argb(212, 255, 255, 255);
+            cPanelStrong = Color.argb(218, 255, 255, 255);
+            cStroke = Color.argb(52, 13, 38, 58);
+            cText = Color.rgb(13, 27, 42);
+            cTextDate = Color.rgb(51, 65, 85);
+            cTextDim = Color.rgb(71, 85, 105);
+            cTextFaint = Color.rgb(100, 116, 139);
+            cAccent = Color.rgb(13, 148, 136);
+            cIcon = Color.rgb(23, 42, 61);
+            cIconHole = Color.rgb(240, 245, 248);
+            cShadow = Color.argb(140, 255, 255, 255);
+        }
+    }
+
+    private Drawable themedIcon(int kind) {
+        switch (kind) {
+            case ICON_GEAR: return gearIcon();
+            case ICON_PHONE: return phoneIcon();
+            case ICON_GRID: return gridIcon();
+            default: return null;
+        }
+    }
+
+    /** Terapkan tema ke semua tampilan yang sudah dibangun, tanpa membangun ulang layar. */
+    private void applyTheme() {
+        darkTheme = resolveDark();
+        applyPalette();
+        if (scrimView != null) scrimView.setBackgroundColor(cScrim);
+        if (clockView != null) {
+            clockView.setTextColor(cText);
+            clockView.setShadowLayer(8f, 0f, 3f, cShadow);
+            dateView.setTextColor(cTextDate);
+            dateView.setShadowLayer(6f, 0f, 2f, cShadow);
+        }
+        if (speedBox != null) {
+            speedBox.setBackground(panelBg(cPanelSpeed, 18));
+            speedView.setTextColor(cAccent);
+            unitView.setTextColor(cTextDim);
+            gpsStatusView.setTextColor(cTextFaint);
+        }
+        if (mapFrame != null) mapFrame.setBackground(panelBg(cPanel, 18));
+        if (musicBar != null) {
+            musicBar.setBackground(panelBg(cPanelStrong, 18));
+            musicTitle.setTextColor(cText);
+            musicArtist.setTextColor(cTextDim);
+        }
+        for (TextView t : tileLabels) {
+            t.setTextColor(cText);
+            t.setShadowLayer(6f, 0f, 2f, cShadow);
+        }
+        for (int i = 0; i < themedIcons.size(); i++) {
+            themedIcons.get(i).setImageDrawable(themedIcon(themedIconKinds.get(i)));
+        }
+        if (prevBtn != null) prevBtn.setImageDrawable(prevIcon());
+        if (playBtn != null) playBtn.setImageDrawable(ytPlaying ? pauseIcon() : playIcon());
+        if (nextBtn != null) nextBtn.setImageDrawable(nextIcon());
+        if (artView != null && artIsNote) artView.setImageDrawable(noteIcon());
+        if (mapPanel != null) mapPanel.setDarkMode(darkTheme);
+        refreshThemeLabel();
+    }
+
+    private void refreshThemeLabel() {
+        if (themeView == null) return;
+        String label = THEME_LIGHT.equals(themeMode) ? "Terang"
+                : THEME_DARK.equals(themeMode) ? "Gelap" : "Auto";
+        String eff = THEME_AUTO.equals(themeMode) ? (darkTheme ? " · Gelap" : " · Terang") : "";
+        themeView.setText("Tema: " + label + eff + "  ▾");
+        themeView.setTextColor(cTextDim);
+    }
+
+    private void showThemeChooser() {
+        final String[] items = {"Auto (siang terang, malam gelap)", "Terang", "Gelap"};
+        new AlertDialog.Builder(this)
+                .setTitle("Tema launcher")
+                .setItems(items, new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int which) {
+                        themeMode = which == 1 ? THEME_LIGHT : which == 2 ? THEME_DARK : THEME_AUTO;
+                        prefs().edit().putString("theme_mode", themeMode).apply();
+                        applyTheme();
+                        Toast.makeText(MainActivity.this, "Tema: " + items[which],
+                                Toast.LENGTH_SHORT).show();
+                    }
+                }).show();
+    }
+
     private final Runnable clockTick = new Runnable() {
         @Override
         public void run() {
+            if (THEME_AUTO.equals(themeMode) && resolveDark() != darkTheme) applyTheme();
             Date now = new Date();
             clockView.setText(new SimpleDateFormat("HH:mm", Locale.US).format(now));
             dateView.setText(new SimpleDateFormat("EEEE, d MMMM yyyy", new Locale("id", "ID")).format(now)
@@ -77,7 +217,10 @@ public class MainActivity extends Activity implements LocationListener {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        loadTheme();
         buildUi();
+        refreshThemeLabel();
+        if (mapPanel != null) mapPanel.setDarkMode(darkTheme);
         handler.post(clockTick);
         ensureLocationPermission();
         initMusic();
@@ -96,9 +239,9 @@ public class MainActivity extends Activity implements LocationListener {
         frame.addView(wp, new android.widget.FrameLayout.LayoutParams(
                 android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
                 android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
-        View scrim = new View(this);
-        scrim.setBackgroundColor(Color.argb(104, 5, 9, 16));
-        frame.addView(scrim, new android.widget.FrameLayout.LayoutParams(
+        scrimView = new View(this);
+        scrimView.setBackgroundColor(cScrim);
+        frame.addView(scrimView, new android.widget.FrameLayout.LayoutParams(
                 android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
                 android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
 
@@ -125,30 +268,36 @@ public class MainActivity extends Activity implements LocationListener {
         clockBox.setGravity(Gravity.CENTER_VERTICAL);
         clockBox.setLayoutParams(new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.MATCH_PARENT, 1f));
-        clockView = text("00:00", 84, Color.WHITE, true);
-        clockView.setShadowLayer(8f, 0f, 3f, Color.argb(170, 0, 0, 0));
-        dateView = text("", 22, Color.rgb(203, 213, 225), false);
-        dateView.setShadowLayer(6f, 0f, 2f, Color.argb(170, 0, 0, 0));
+        clockView = text("00:00", 84, cText, true);
+        clockView.setShadowLayer(8f, 0f, 3f, cShadow);
+        dateView = text("", 22, cTextDate, false);
+        dateView.setShadowLayer(6f, 0f, 2f, cShadow);
         clockBox.addView(clockView);
         clockBox.addView(dateView);
+        themeView = text("", 15, cTextDim, false);
+        themeView.setPadding(0, dp(8), 0, 0);
+        themeView.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { showThemeChooser(); }
+        });
+        clockBox.addView(themeView);
         top.addView(clockBox);
 
-        LinearLayout speedBox = new LinearLayout(this);
+        speedBox = new LinearLayout(this);
         speedBox.setOrientation(LinearLayout.VERTICAL);
         speedBox.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams speedLp = new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.MATCH_PARENT, 1f);
         speedLp.setMargins(dp(10), 0, 0, 0);
         speedBox.setLayoutParams(speedLp);
-        speedBox.setBackground(panelBg(Color.argb(148, 16, 24, 38), 18));
-        speedView = text("\u2014", 88, Color.rgb(94, 234, 212), true);
+        speedBox.setBackground(panelBg(cPanelSpeed, 18));
+        speedView = text("\u2014", 88, cAccent, true);
         speedView.setGravity(Gravity.CENTER);
-        TextView unit = text("km/jam", 21, Color.rgb(160, 175, 195), false);
-        unit.setGravity(Gravity.CENTER);
-        gpsStatusView = text("GPS: mencari\u2026", 15, Color.rgb(120, 135, 155), false);
+        unitView = text("km/jam", 21, cTextDim, false);
+        unitView.setGravity(Gravity.CENTER);
+        gpsStatusView = text("GPS: mencari\u2026", 15, cTextFaint, false);
         gpsStatusView.setGravity(Gravity.CENTER);
         speedBox.addView(speedView);
-        speedBox.addView(unit);
+        speedBox.addView(unitView);
         speedBox.addView(gpsStatusView);
         top.addView(speedBox);
         left.addView(top);
@@ -162,20 +311,20 @@ public class MainActivity extends Activity implements LocationListener {
         grid.setPadding(0, dp(12), 0, 0);
 
         addTile(grid, "Navigasi", pkgIcon("com.google.android.apps.maps"),
-                ACT_NAV, "com.google.android.apps.maps");
+                ACT_NAV, "com.google.android.apps.maps", 0);
         addTile(grid, "Peta Offline", pkgIcon("app.organicmaps"),
-                ACT_PKG, "app.organicmaps");
+                ACT_PKG, "app.organicmaps", 0);
         addTile(grid, "YouTube", pkgIcon("com.google.android.youtube"),
-                ACT_PKG, "com.google.android.youtube");
+                ACT_PKG, "com.google.android.youtube", 0);
         addTile(grid, "YT Music", pkgIcon("com.google.android.apps.youtube.music"),
-                ACT_PKG, "com.google.android.apps.youtube.music");
-        addTile(grid, "Telepon", phoneIcon(), ACT_PKG, "com.nwd.android.phone");
+                ACT_PKG, "com.google.android.apps.youtube.music", 0);
+        addTile(grid, "Telepon", null, ACT_PKG, "com.nwd.android.phone", ICON_PHONE);
         addTile(grid, "Gemini", pkgIcon("com.google.android.apps.bard"),
-                ACT_PKG, "com.google.android.apps.bard");
+                ACT_PKG, "com.google.android.apps.bard", 0);
         addTile(grid, "Google", pkgIcon("com.google.android.googlequicksearchbox"),
-                ACT_PKG, "com.google.android.googlequicksearchbox");
-        addTile(grid, "Pengaturan", gearIcon(), ACT_SETTINGS, null);
-        addTile(grid, "Semua Aplikasi", gridIcon(), ACT_APPLIST, null);
+                ACT_PKG, "com.google.android.googlequicksearchbox", 0);
+        addTile(grid, "Pengaturan", null, ACT_SETTINGS, null, ICON_GEAR);
+        addTile(grid, "Semua Aplikasi", null, ACT_APPLIST, null, ICON_GRID);
         left.addView(grid);
         content.addView(left);
 
@@ -187,11 +336,11 @@ public class MainActivity extends Activity implements LocationListener {
         rightLp.setMargins(dp(12), 0, 0, 0);
         right.setLayoutParams(rightLp);
 
-        LinearLayout mapFrame = new LinearLayout(this);
+        mapFrame = new LinearLayout(this);
         mapFrame.setOrientation(LinearLayout.VERTICAL);
         mapFrame.setLayoutParams(new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1.45f));
-        mapFrame.setBackground(panelBg(Color.argb(160, 10, 15, 24), 18));
+        mapFrame.setBackground(panelBg(cPanel, 18));
         mapFrame.setElevation(dp(5));
         mapFrame.setPadding(dp(4), dp(4), dp(4), dp(4));
         mapPanel = new MapPanelView(this);
@@ -209,45 +358,46 @@ public class MainActivity extends Activity implements LocationListener {
         right.addView(buildPrayerPanel());
 
         // Widget musik: putar berkas musik lokal langsung dari launcher
-        LinearLayout musicBar = new LinearLayout(this);
+        musicBar = new LinearLayout(this);
         musicBar.setOrientation(LinearLayout.HORIZONTAL);
         musicBar.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams musicLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(96));
         musicLp.setMargins(0, dp(10), 0, 0);
         musicBar.setLayoutParams(musicLp);
-        musicBar.setBackground(panelBg(Color.argb(168, 10, 15, 24), 18));
+        musicBar.setBackground(panelBg(cPanelStrong, 18));
         musicBar.setElevation(dp(5));
         musicBar.setPadding(dp(14), dp(8), dp(10), dp(8));
 
-        ImageView art = new ImageView(this);
+        artView = new ImageView(this);
         Drawable ytmIcon = pkgIcon("com.google.android.apps.youtube.music");
-        art.setImageDrawable(ytmIcon != null ? ytmIcon : noteIcon());
-        art.setLayoutParams(new LinearLayout.LayoutParams(dp(46), dp(46)));
-        musicBar.addView(art);
+        artIsNote = ytmIcon == null;
+        artView.setImageDrawable(ytmIcon != null ? ytmIcon : noteIcon());
+        artView.setLayoutParams(new LinearLayout.LayoutParams(dp(46), dp(46)));
+        musicBar.addView(artView);
 
         LinearLayout musicText = new LinearLayout(this);
         musicText.setOrientation(LinearLayout.VERTICAL);
         musicText.setLayoutParams(new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         musicText.setPadding(dp(12), 0, dp(6), 0);
-        musicTitle = text("YouTube Music", 17, Color.WHITE, true);
+        musicTitle = text("YouTube Music", 17, cText, true);
         musicTitle.setSingleLine(true);
         musicTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        musicArtist = text("Ketuk putar untuk membuka", 14, Color.rgb(160, 175, 195), false);
+        musicArtist = text("Ketuk putar untuk membuka", 14, cTextDim, false);
         musicArtist.setSingleLine(true);
         musicArtist.setEllipsize(android.text.TextUtils.TruncateAt.END);
         musicText.addView(musicTitle);
         musicText.addView(musicArtist);
         musicBar.addView(musicText);
 
-        ImageView prevBtn = musicButton(prevIcon(), new View.OnClickListener() {
+        prevBtn = musicButton(prevIcon(), new View.OnClickListener() {
             @Override public void onClick(View v) { prevTrack(); }
         });
         playBtn = musicButton(playIcon(), new View.OnClickListener() {
             @Override public void onClick(View v) { togglePlay(); }
         });
-        ImageView nextBtn = musicButton(nextIcon(), new View.OnClickListener() {
+        nextBtn = musicButton(nextIcon(), new View.OnClickListener() {
             @Override public void onClick(View v) { nextTrack(); }
         });
         musicBar.addView(prevBtn);
@@ -292,7 +442,7 @@ public class MainActivity extends Activity implements LocationListener {
         }
     };
 
-    private void addTile(GridLayout grid, String label, Drawable icon, int action, String pkg) {
+    private void addTile(GridLayout grid, String label, Drawable icon, int action, String pkg, int iconKind) {
         LinearLayout tile = new LinearLayout(this);
         tile.setOrientation(LinearLayout.VERTICAL);
         tile.setGravity(Gravity.CENTER);
@@ -307,15 +457,20 @@ public class MainActivity extends Activity implements LocationListener {
         tile.setLayoutParams(lp);
 
         ImageView iv = new ImageView(this);
-        iv.setImageDrawable(icon);
+        iv.setImageDrawable(iconKind > 0 ? themedIcon(iconKind) : icon);
         iv.setLayoutParams(new LinearLayout.LayoutParams(dp(56), dp(56)));
         tile.addView(iv);
-        TextView tv = text(label, 18, Color.WHITE, false);
+        if (iconKind > 0) {
+            themedIcons.add(iv);
+            themedIconKinds.add(iconKind);
+        }
+        TextView tv = text(label, 18, cText, false);
         tv.setGravity(Gravity.CENTER);
         tv.setLetterSpacing(0.03f);
-        tv.setShadowLayer(6f, 0f, 2f, Color.argb(190, 0, 0, 0));
+        tv.setShadowLayer(6f, 0f, 2f, cShadow);
         tv.setPadding(0, dp(9), 0, 0);
         tile.addView(tv);
+        tileLabels.add(tv);
         tile.setTag(R.id.tag_action, action);
         tile.setTag(R.id.tag_pkg, pkg);
         tile.setOnClickListener(tileClick);
@@ -326,7 +481,7 @@ public class MainActivity extends Activity implements LocationListener {
         GradientDrawable g = new GradientDrawable();
         g.setColor(color);
         g.setCornerRadius(dp(radiusDp));
-        g.setStroke(dp(1), Color.argb(36, 255, 255, 255));
+        g.setStroke(dp(1), cStroke);
         return g;
     }
 
@@ -338,7 +493,7 @@ public class MainActivity extends Activity implements LocationListener {
 
     private Paint whiteFill() {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setColor(Color.rgb(226, 232, 240));
+        p.setColor(cIcon);
         p.setStyle(Paint.Style.FILL);
         return p;
     }
@@ -358,7 +513,7 @@ public class MainActivity extends Activity implements LocationListener {
         c.restore();
         c.drawCircle(cx, cy, 27 * u, p);
         Paint hole = new Paint(Paint.ANTI_ALIAS_FLAG);
-        hole.setColor(Color.rgb(22, 32, 48));
+        hole.setColor(cIconHole);
         hole.setStyle(Paint.Style.FILL);
         c.drawCircle(cx, cy, 12.5f * u, hole);
         return new BitmapDrawable(getResources(), b);
@@ -520,6 +675,7 @@ public class MainActivity extends Activity implements LocationListener {
     @Override
     protected void onResume() {
         super.onResume();
+        if (THEME_AUTO.equals(themeMode) && resolveDark() != darkTheme) applyTheme();
         refreshSessions();
     }
 
@@ -660,7 +816,7 @@ public class MainActivity extends Activity implements LocationListener {
         Canvas c = new Canvas(b);
         float u = b.getWidth() / 96f;
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setColor(Color.rgb(94, 234, 212));
+        p.setColor(cAccent);
         p.setStyle(Paint.Style.FILL);
         c.drawOval(18 * u, 58 * u, 42 * u, 76 * u, p);
         c.drawRect(40 * u, 22 * u, 46 * u, 66 * u, p);
