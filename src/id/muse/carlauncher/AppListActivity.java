@@ -29,6 +29,7 @@ public class AppListActivity extends Activity {
     private static class AppItem {
         String label;
         String pkg;
+        android.content.ComponentName comp;
         Drawable icon;
     }
 
@@ -88,10 +89,21 @@ public class AppListActivity extends Activity {
             @Override
             public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
                 AppItem item = apps.get(position);
-                Intent i = getPackageManager().getLaunchIntentForPackage(item.pkg);
-                if (i != null) startActivity(i);
-                else Toast.makeText(AppListActivity.this,
-                        item.label + " tidak bisa dibuka dari sini", Toast.LENGTH_SHORT).show();
+                // Luncurkan AKTIVITAS PERSIS yang label/ikonnya ditampilkan.
+                // Dulu hanya nama paket yang disimpan lalu dibuka lewat
+                // getLaunchIntentForPackage — pada aplikasi vendor berisi banyak
+                // aktivitas (mis. Restart & Wallpaper dalam satu paket), itu
+                // membuka aktivitas bawaan paket, bukan yang diketuk.
+                Intent i = new Intent(Intent.ACTION_MAIN);
+                i.addCategory(Intent.CATEGORY_LAUNCHER);
+                i.setComponent(item.comp);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                try {
+                    startActivity(i);
+                } catch (Exception e) {
+                    Toast.makeText(AppListActivity.this,
+                            item.label + " tidak bisa dibuka dari sini", Toast.LENGTH_SHORT).show();
+                }
             }
         });
         root.addView(grid);
@@ -109,6 +121,8 @@ public class AppListActivity extends Activity {
             AppItem it = new AppItem();
             it.label = String.valueOf(ri.loadLabel(pm));
             it.pkg = ri.activityInfo.packageName;
+            it.comp = new android.content.ComponentName(
+                    ri.activityInfo.packageName, ri.activityInfo.name);
             it.icon = ri.loadIcon(pm);
             out.add(it);
         }
