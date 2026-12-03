@@ -2,6 +2,10 @@
 
 Launcher Android ringan untuk head unit mobil (diuji pada head unit Orca Allwinner K2501, Android 10, layar 1024×600). Dibangun sepenuhnya dengan Java + Android SDK tanpa Gradle — proses build memakai `aapt2` → `javac` → `d8` → `zipalign` → `apksigner` lewat satu skrip `build.sh`.
 
+## Tampilan
+
+![Muse Car Launcher berjalan di head unit Orca Allwinner K2501](docs/screenshot.jpg)
+
 ## Fitur
 
 - **Jam besar + tanggal Bahasa Indonesia** dan panel kecepatan GPS (km/h) real-time.
