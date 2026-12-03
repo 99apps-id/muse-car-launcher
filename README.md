@@ -1,6 +1,6 @@
 # Muse Car Launcher
 
-Launcher Android ringan untuk head unit mobil (diuji pada unit Allwinner K2501, Android 10, layar 1024×600). Dibangun sepenuhnya dengan Java + Android SDK tanpa Gradle — proses build memakai `aapt2` → `javac` → `d8` → `zipalign` → `apksigner` lewat satu skrip `build.sh`.
+Launcher Android ringan untuk head unit mobil (diuji pada head unit Orca Allwinner K2501, Android 10, layar 1024×600). Dibangun sepenuhnya dengan Java + Android SDK tanpa Gradle — proses build memakai `aapt2` → `javac` → `d8` → `zipalign` → `apksigner` lewat satu skrip `build.sh`.
 
 ## Fitur
 
