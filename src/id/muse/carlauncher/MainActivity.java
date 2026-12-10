@@ -69,6 +69,9 @@ public class MainActivity extends Activity implements LocationListener {
     private String themeMode = THEME_AUTO;
     private boolean darkTheme = true;
 
+    // Faktor skala layar (7/10/12 inci) — dihitung computeUiScale().
+    private float uiScale = 1f;
+
     // Palet aktif — diisi applyPalette() dari tema yang sedang berlaku.
     private int cScrim, cPanelSpeed, cPanel, cPanelStrong, cStroke;
     private int cText, cTextDate, cTextDim, cTextFaint, cAccent, cIcon, cIconHole, cShadow;
@@ -218,6 +221,7 @@ public class MainActivity extends Activity implements LocationListener {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        computeUiScale();
         loadTheme();
         buildUi();
         refreshThemeLabel();
@@ -248,7 +252,7 @@ public class MainActivity extends Activity implements LocationListener {
 
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.HORIZONTAL);
-        content.setPadding(dp(16), dp(12), dp(16), dp(12));
+        content.setPadding(sdp(16), sdp(12), sdp(16), sdp(12));
         frame.addView(content, new android.widget.FrameLayout.LayoutParams(
                 android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
                 android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
@@ -282,7 +286,7 @@ public class MainActivity extends Activity implements LocationListener {
         speedBox.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams speedLp = new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.MATCH_PARENT, 1f);
-        speedLp.setMargins(dp(10), 0, 0, 0);
+        speedLp.setMargins(sdp(10), 0, 0, 0);
         speedBox.setLayoutParams(speedLp);
         speedBox.setBackground(panelBg(cPanelSpeed, 18));
         speedView = text("\u2014", 88, cAccent, true);
@@ -303,11 +307,11 @@ public class MainActivity extends Activity implements LocationListener {
         LinearLayout themeRow = new LinearLayout(this);
         themeRow.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams themeRowLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(42));
-        themeRowLp.setMargins(0, dp(8), 0, 0);
+                LinearLayout.LayoutParams.MATCH_PARENT, sdp(42));
+        themeRowLp.setMargins(0, sdp(8), 0, 0);
         themeRow.setLayoutParams(themeRowLp);
         themeView = text("", 16, cText, false);
-        themeView.setPadding(dp(14), dp(6), dp(14), dp(6));
+        themeView.setPadding(sdp(14), sdp(6), sdp(14), sdp(6));
         themeView.setBackground(panelBg(cPanelStrong, 14));
         themeView.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { showThemeChooser(); }
@@ -321,23 +325,11 @@ public class MainActivity extends Activity implements LocationListener {
         grid.setRowCount(3);
         grid.setLayoutParams(new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1.9f));
-        grid.setPadding(0, dp(12), 0, 0);
+        grid.setPadding(0, sdp(12), 0, 0);
 
-        addTile(grid, "Navigasi", pkgIcon("com.google.android.apps.maps"),
-                ACT_NAV, "com.google.android.apps.maps", 0);
-        addTile(grid, "Peta Offline", pkgIcon("app.organicmaps"),
-                ACT_PKG, "app.organicmaps", 0);
-        addTile(grid, "YouTube", pkgIcon("com.google.android.youtube"),
-                ACT_PKG, "com.google.android.youtube", 0);
-        addTile(grid, "YT Music", pkgIcon("com.google.android.apps.youtube.music"),
-                ACT_PKG, "com.google.android.apps.youtube.music", 0);
-        addTile(grid, "Telepon", null, ACT_PKG, "com.nwd.android.phone", ICON_PHONE);
-        addTile(grid, "Gemini", pkgIcon("com.google.android.apps.bard"),
-                ACT_PKG, "com.google.android.apps.bard", 0);
-        addTile(grid, "Google", pkgIcon("com.google.android.googlequicksearchbox"),
-                ACT_PKG, "com.google.android.googlequicksearchbox", 0);
-        addTile(grid, "Pengaturan", null, ACT_SETTINGS, null, ICON_GEAR);
-        addTile(grid, "Semua Aplikasi", null, ACT_APPLIST, null, ICON_GRID);
+        for (int slot = 0; slot < TILE_LABELS.length; slot++) addAppTile(grid, slot);
+        addTile(grid, "Pengaturan", null, ACT_SETTINGS, null, ICON_GEAR, -1);
+        addTile(grid, "Semua Aplikasi", null, ACT_APPLIST, null, ICON_GRID, -1);
         left.addView(grid);
         content.addView(left);
 
@@ -346,7 +338,7 @@ public class MainActivity extends Activity implements LocationListener {
         right.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams rightLp = new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.MATCH_PARENT, 1f);
-        rightLp.setMargins(dp(12), 0, 0, 0);
+        rightLp.setMargins(sdp(12), 0, 0, 0);
         right.setLayoutParams(rightLp);
 
         mapFrame = new LinearLayout(this);
@@ -355,7 +347,7 @@ public class MainActivity extends Activity implements LocationListener {
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1.45f));
         mapFrame.setBackground(panelBg(cPanel, 18));
         mapFrame.setElevation(dp(5));
-        mapFrame.setPadding(dp(4), dp(4), dp(4), dp(4));
+        mapFrame.setPadding(sdp(4), sdp(4), sdp(4), sdp(4));
         mapPanel = new MapPanelView(this);
         mapPanel.setLayoutParams(new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -375,25 +367,25 @@ public class MainActivity extends Activity implements LocationListener {
         musicBar.setOrientation(LinearLayout.HORIZONTAL);
         musicBar.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams musicLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(96));
-        musicLp.setMargins(0, dp(10), 0, 0);
+                LinearLayout.LayoutParams.MATCH_PARENT, sdp(96));
+        musicLp.setMargins(0, sdp(10), 0, 0);
         musicBar.setLayoutParams(musicLp);
         musicBar.setBackground(panelBg(cPanelStrong, 18));
         musicBar.setElevation(dp(5));
-        musicBar.setPadding(dp(14), dp(8), dp(10), dp(8));
+        musicBar.setPadding(sdp(14), sdp(8), sdp(10), sdp(8));
 
         artView = new ImageView(this);
         Drawable ytmIcon = pkgIcon("com.google.android.apps.youtube.music");
         artIsNote = ytmIcon == null;
         artView.setImageDrawable(ytmIcon != null ? ytmIcon : noteIcon());
-        artView.setLayoutParams(new LinearLayout.LayoutParams(dp(46), dp(46)));
+        artView.setLayoutParams(new LinearLayout.LayoutParams(sdp(46), sdp(46)));
         musicBar.addView(artView);
 
         LinearLayout musicText = new LinearLayout(this);
         musicText.setOrientation(LinearLayout.VERTICAL);
         musicText.setLayoutParams(new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        musicText.setPadding(dp(12), 0, dp(6), 0);
+        musicText.setPadding(sdp(12), 0, sdp(6), 0);
         musicTitle = text("YouTube Music", 17, cText, true);
         musicTitle.setSingleLine(true);
         musicTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -427,6 +419,21 @@ public class MainActivity extends Activity implements LocationListener {
     private static final int ACT_SETTINGS = 3;
     private static final int ACT_APPLIST = 4;
     private static final int ACT_NAV = 5;
+    private static final int ACT_COMP = 6;
+
+    // Slot ubin aplikasi yang bisa diganti pengguna (tekan lama ubin).
+    // Urutan = posisi di kisi 3x3; dua ubin terakhir (Pengaturan, Semua
+    // Aplikasi) sengaja tetap agar akses sistem tidak bisa hilang.
+    private static final String[] TILE_LABELS = {
+            "Navigasi", "Peta Offline", "YouTube", "YT Music",
+            "Telepon", "Gemini", "Google"};
+    private static final String[] TILE_PKGS = {
+            "com.google.android.apps.maps", "app.organicmaps",
+            "com.google.android.youtube", "com.google.android.apps.youtube.music",
+            "com.nwd.android.phone", "com.google.android.apps.bard",
+            "com.google.android.googlequicksearchbox"};
+    private static final int[] TILE_ACTIONS = {
+            ACT_NAV, ACT_PKG, ACT_PKG, ACT_PKG, ACT_PKG, ACT_PKG, ACT_PKG};
 
     private final View.OnClickListener tileClick = new View.OnClickListener() {
         @Override
@@ -449,13 +456,111 @@ public class MainActivity extends Activity implements LocationListener {
                 case ACT_NAV:
                     openNavigation();
                     break;
+                case ACT_COMP: {
+                    // Ubin hasil pilihan pengguna: luncurkan aktivitas persis
+                    // yang dipilih (pkg disimpan sebagai komponen terpipih).
+                    android.content.ComponentName cn =
+                            android.content.ComponentName.unflattenFromString(pkg);
+                    if (cn == null) break;
+                    Intent ci = new Intent(Intent.ACTION_MAIN);
+                    ci.addCategory(Intent.CATEGORY_LAUNCHER);
+                    ci.setComponent(cn);
+                    ci.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    try {
+                        startActivity(ci);
+                    } catch (Exception e) {
+                        openPackage(cn.getPackageName());
+                    }
+                    break;
+                }
                 default:
                     break;
             }
         }
     };
 
-    private void addTile(GridLayout grid, String label, Drawable icon, int action, String pkg, int iconKind) {
+    private final View.OnLongClickListener tileLongClick = new View.OnLongClickListener() {
+        @Override
+        public boolean onLongClick(View v) {
+            Object s = v.getTag(R.id.tag_slot);
+            if (s instanceof Integer && (Integer) s >= 0) {
+                showTilePicker((Integer) s);
+                return true;
+            }
+            return false;
+        }
+    };
+
+    /** Tambahkan ubin slot ke-k: pakai pilihan pengguna bila masih terpasang, else bawaan. */
+    private void addAppTile(GridLayout grid, int slot) {
+        String flat = prefs().getString("tile_" + slot, null);
+        if (flat != null) {
+            android.content.ComponentName cn =
+                    android.content.ComponentName.unflattenFromString(flat);
+            if (cn != null) {
+                try {
+                    android.content.pm.ActivityInfo ai =
+                            getPackageManager().getActivityInfo(cn, 0);
+                    addTile(grid, String.valueOf(ai.loadLabel(getPackageManager())),
+                            ai.loadIcon(getPackageManager()), ACT_COMP, flat, 0, slot);
+                    return;
+                } catch (Exception e) {
+                    // Aplikasi sudah dicopot: bersihkan pilihan, pakai bawaan.
+                    prefs().edit().remove("tile_" + slot).apply();
+                }
+            }
+        }
+        int kind = slot == 4 ? ICON_PHONE : 0;
+        addTile(grid, TILE_LABELS[slot], kind > 0 ? null : pkgIcon(TILE_PKGS[slot]),
+                TILE_ACTIONS[slot], TILE_PKGS[slot], kind, slot);
+    }
+
+    /** Dialog pemilih aplikasi untuk satu slot ubin (dari tekan lama). */
+    private void showTilePicker(final int slot) {
+        PackageManager pm = getPackageManager();
+        Intent q = new Intent(Intent.ACTION_MAIN);
+        q.addCategory(Intent.CATEGORY_LAUNCHER);
+        java.util.List<android.content.pm.ResolveInfo> found = pm.queryIntentActivities(q, 0);
+        final java.util.List<String> labels = new java.util.ArrayList<>();
+        final java.util.List<android.content.ComponentName> comps = new java.util.ArrayList<>();
+        java.util.List<String[]> pairs = new java.util.ArrayList<>();
+        for (android.content.pm.ResolveInfo ri : found) {
+            if (ri.activityInfo.packageName.equals(getPackageName())) continue;
+            pairs.add(new String[]{String.valueOf(ri.loadLabel(pm)),
+                    ri.activityInfo.packageName + "/" + ri.activityInfo.name});
+        }
+        java.util.Collections.sort(pairs, new java.util.Comparator<String[]>() {
+            @Override public int compare(String[] a, String[] b) {
+                return a[0].compareToIgnoreCase(b[0]);
+            }
+        });
+        labels.add("Bawaan — " + TILE_LABELS[slot]);
+        for (String[] pr : pairs) {
+            labels.add(pr[0]);
+            comps.add(android.content.ComponentName.unflattenFromString(pr[1]));
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Ganti ubin \"" + TILE_LABELS[slot] + "\"")
+                .setItems(labels.toArray(new String[0]), new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int which) {
+                        if (which == 0) {
+                            prefs().edit().remove("tile_" + slot).apply();
+                            Toast.makeText(MainActivity.this,
+                                    "Ubin dikembalikan ke bawaan: " + TILE_LABELS[slot],
+                                    Toast.LENGTH_SHORT).show();
+                        } else {
+                            android.content.ComponentName cn = comps.get(which - 1);
+                            prefs().edit().putString("tile_" + slot, cn.flattenToString()).apply();
+                            Toast.makeText(MainActivity.this,
+                                    "Ubin diganti: " + labels.get(which),
+                                    Toast.LENGTH_SHORT).show();
+                        }
+                        recreate();
+                    }
+                }).show();
+    }
+
+    private void addTile(GridLayout grid, String label, Drawable icon, int action, String pkg, int iconKind, int slot) {
         LinearLayout tile = new LinearLayout(this);
         tile.setOrientation(LinearLayout.VERTICAL);
         tile.setGravity(Gravity.CENTER);
@@ -466,12 +571,12 @@ public class MainActivity extends Activity implements LocationListener {
         lp.height = 0;
         lp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
         lp.rowSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
-        lp.setMargins(dp(6), dp(6), dp(6), dp(6));
+        lp.setMargins(sdp(6), sdp(6), sdp(6), sdp(6));
         tile.setLayoutParams(lp);
 
         ImageView iv = new ImageView(this);
         iv.setImageDrawable(iconKind > 0 ? themedIcon(iconKind) : icon);
-        iv.setLayoutParams(new LinearLayout.LayoutParams(dp(56), dp(56)));
+        iv.setLayoutParams(new LinearLayout.LayoutParams(sdp(56), sdp(56)));
         tile.addView(iv);
         if (iconKind > 0) {
             themedIcons.add(iv);
@@ -481,26 +586,28 @@ public class MainActivity extends Activity implements LocationListener {
         tv.setGravity(Gravity.CENTER);
         tv.setLetterSpacing(0.03f);
         tv.setShadowLayer(6f, 0f, 2f, cShadow);
-        tv.setPadding(0, dp(9), 0, 0);
+        tv.setPadding(0, sdp(9), 0, 0);
         tile.addView(tv);
         tileLabels.add(tv);
         tile.setTag(R.id.tag_action, action);
         tile.setTag(R.id.tag_pkg, pkg);
+        tile.setTag(R.id.tag_slot, slot);
         tile.setOnClickListener(tileClick);
+        if (slot >= 0) tile.setOnLongClickListener(tileLongClick);
         grid.addView(tile);
     }
 
     private GradientDrawable panelBg(int color, int radiusDp) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(color);
-        g.setCornerRadius(dp(radiusDp));
+        g.setCornerRadius(sdp(radiusDp));
         g.setStroke(dp(1), cStroke);
         return g;
     }
 
     // ------------------------------------------------------------ Ikon vektor (digambar, bukan huruf)
     private Bitmap newIconBitmap() {
-        int s = dp(56);
+        int s = sdp(56);
         return Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888);
     }
 
@@ -575,10 +682,10 @@ public class MainActivity extends Activity implements LocationListener {
         return new BitmapDrawable(getResources(), b);
     }
 
-    private TextView text(String s, int sp, int color, boolean bold) {
+    private TextView text(String s, float sp, int color, boolean bold) {
         TextView t = new TextView(this);
         t.setText(s);
-        t.setTextSize(sp);
+        t.setTextSize(sp * uiScale);
         t.setTextColor(color);
         if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
         return t;
@@ -586,6 +693,26 @@ public class MainActivity extends Activity implements LocationListener {
 
     private int dp(int v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
+    // ------------------------------------------------------------ Skala layar (7/10/12 inci)
+    /**
+     * Faktor skala dari resolusi fisik terhadap acuan 1024x600 (head unit
+     * K2501, terverifikasi pas). Layar lebih besar/kecil diskalakan
+     * proporsional dari sisi yang paling membatasi, dibatasi 0.78-1.9
+     * agar tidak ekstrem. Panel-panel utama memakai bobot tata letak
+     * sehingga selalu mengisi layar; uiScale menskalakan ukuran tetap
+     * (teks, ikon, tinggi baris) agar proporsinya sama di semua ukuran.
+     */
+    private void computeUiScale() {
+        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        float s = Math.min(dm.widthPixels / 1024f, dm.heightPixels / 600f);
+        uiScale = Math.max(0.78f, Math.min(1.9f, s));
+    }
+
+    /** dp yang diskalakan uiScale — untuk ukuran struktural layar utama. */
+    private int sdp(int v) {
+        return Math.round(dp(v) * uiScale);
     }
 
     private Drawable pkgIcon(String pkg) {
@@ -632,8 +759,8 @@ public class MainActivity extends Activity implements LocationListener {
     private ImageView musicButton(Drawable icon, View.OnClickListener l) {
         ImageView b = new ImageView(this);
         b.setImageDrawable(icon);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(52), dp(52));
-        lp.setMargins(dp(2), 0, dp(2), 0);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(sdp(52), sdp(52));
+        lp.setMargins(sdp(2), 0, sdp(2), 0);
         b.setLayoutParams(lp);
         b.setOnClickListener(l);
         return b;
@@ -969,14 +1096,14 @@ public class MainActivity extends Activity implements LocationListener {
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(106));
-        lp.setMargins(0, dp(10), 0, 0);
+                LinearLayout.LayoutParams.MATCH_PARENT, sdp(106));
+        lp.setMargins(0, sdp(10), 0, 0);
         panel.setLayoutParams(lp);
         GradientDrawable pbg = panelBg(Color.argb(240, 7, 44, 30), 18);
         pbg.setStroke(dp(1), Color.argb(170, 212, 169, 78));
         panel.setBackground(pbg);
         panel.setElevation(dp(5));
-        panel.setPadding(dp(14), dp(7), dp(14), dp(7));
+        panel.setPadding(sdp(14), sdp(7), sdp(14), sdp(7));
 
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
@@ -984,13 +1111,13 @@ public class MainActivity extends Activity implements LocationListener {
         TextView title = new TextView(this);
         title.setText("JADWAL SHOLAT");
         title.setTextColor(Color.rgb(231, 196, 107));
-        title.setTextSize(11);
+        title.setTextSize(11 * uiScale);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         head.addView(title);
         prayerLocView = new TextView(this);
         prayerLocView.setText("  ·  " + prayerLocLabel + "  ▾");
         prayerLocView.setTextColor(Color.argb(205, 205, 232, 212));
-        prayerLocView.setTextSize(11);
+        prayerLocView.setTextSize(11 * uiScale);
         prayerLocView.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { showCityChooser(); }
         });
@@ -999,7 +1126,7 @@ public class MainActivity extends Activity implements LocationListener {
         spacer.setLayoutParams(new LinearLayout.LayoutParams(0, 1, 1f));
         head.addView(spacer);
         prayerAdzanView = new TextView(this);
-        prayerAdzanView.setTextSize(11);
+        prayerAdzanView.setTextSize(11 * uiScale);
         prayerAdzanView.setTypeface(Typeface.DEFAULT_BOLD);
         prayerAdzanView.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { toggleAdzan(); }
@@ -1010,11 +1137,11 @@ public class MainActivity extends Activity implements LocationListener {
         prayerNextView = new TextView(this);
         prayerNextView.setTextColor(Color.WHITE);
         prayerNextView.setTypeface(Typeface.create(Typeface.SERIF, Typeface.BOLD));
-        prayerNextView.setTextSize(12.5f);
+        prayerNextView.setTextSize(12.5f * uiScale);
         prayerNextView.setTypeface(Typeface.DEFAULT_BOLD);
         LinearLayout.LayoutParams nextLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        nextLp.setMargins(0, dp(2), 0, dp(3));
+        nextLp.setMargins(0, sdp(2), 0, sdp(3));
         prayerNextView.setLayoutParams(nextLp);
         panel.addView(prayerNextView);
 
@@ -1025,15 +1152,15 @@ public class MainActivity extends Activity implements LocationListener {
             col.setOrientation(LinearLayout.VERTICAL);
             col.setGravity(Gravity.CENTER);
             col.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-            col.setPadding(dp(2), dp(3), dp(2), dp(3));
+            col.setPadding(sdp(2), sdp(3), sdp(2), sdp(3));
             TextView nm = new TextView(this);
             nm.setText(DISPLAY_NAMES[i]);
-            nm.setTextSize(9);
+            nm.setTextSize(9 * uiScale);
             nm.setGravity(Gravity.CENTER);
             nm.setTextColor(Color.argb(185, 205, 232, 212));
             TextView tm = new TextView(this);
             tm.setText("--:--");
-            tm.setTextSize(13.5f);
+            tm.setTextSize(13.5f * uiScale);
             tm.setGravity(Gravity.CENTER);
             tm.setTypeface(Typeface.DEFAULT_BOLD);
             tm.setTextColor(Color.WHITE);
@@ -1228,23 +1355,9 @@ public class MainActivity extends Activity implements LocationListener {
     }
 
     private void scheduleAdzans() {
-        if (prayerToday == null) return;
-        boolean on = prefs().getBoolean("adzan_on", true);
-        AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
-        if (am == null) return;
-        long now = System.currentTimeMillis();
-        for (int k : ADZAN_IDX) {
-            long t = millisOf(prayerToday[k], 0);
-            if (t <= now) t = millisOf(prayerTomorrow[k], 1);
-            Intent i = new Intent(this, AdzanReceiver.class);
-            i.putExtra("prayer", PRAYER_NAMES[k]);
-            PendingIntent pi = PendingIntent.getBroadcast(this, 100 + k, i,
-                    PendingIntent.FLAG_UPDATE_CURRENT);
-            try {
-                if (on) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, pi);
-                else am.cancel(pi);
-            } catch (Exception ignored) {}
-        }
+        // Pemasangan alarm kini terpusat di AdzanArm (dari preferensi),
+        // dipakai juga oleh AdzanReceiver & BootReceiver.
+        AdzanArm.schedule(this);
     }
 
     private void checkAdzanForeground() {

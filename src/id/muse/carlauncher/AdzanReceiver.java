@@ -14,5 +14,8 @@ public class AdzanReceiver extends BroadcastReceiver {
             if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(s);
             else context.startService(s);
         } catch (Exception ignored) {}
+        // Rantai memperbarui diri: pasang ulang jendela alarm berikutnya
+        // agar adzan tetap terjadwal walau launcher tidak pernah dibuka lagi.
+        AdzanArm.schedule(context);
     }
 }

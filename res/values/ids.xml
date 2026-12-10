@@ -2,4 +2,5 @@
 <resources>
     <item name="tag_action" type="id" />
     <item name="tag_pkg" type="id" />
+    <item name="tag_slot" type="id" />
 </resources>

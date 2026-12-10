@@ -26,6 +26,9 @@ import java.util.List;
 /** Daftar semua aplikasi yang bisa diluncurkan, dalam kisi besar ramah sentuh. */
 public class AppListActivity extends Activity {
 
+    // Faktor skala layar sama seperti MainActivity (acuan 1024x600).
+    private float uiScale = 1f;
+
     private static class AppItem {
         String label;
         String pkg;
@@ -37,23 +40,29 @@ public class AppListActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        float s = Math.min(dm.widthPixels / 1024f, dm.heightPixels / 600f);
+        uiScale = Math.max(0.78f, Math.min(1.9f, s));
+
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Color.rgb(10, 15, 24));
-        root.setPadding(dp(14), dp(12), dp(14), dp(12));
+        root.setPadding(sdp(14), sdp(12), sdp(14), sdp(12));
 
         TextView title = new TextView(this);
         title.setText("Semua Aplikasi");
-        title.setTextSize(26);
+        title.setTextSize(26 * uiScale);
         title.setTextColor(Color.WHITE);
-        title.setPadding(dp(6), 0, 0, dp(10));
+        title.setPadding(sdp(6), 0, 0, sdp(10));
         root.addView(title);
 
         final List<AppItem> apps = loadApps();
         GridView grid = new GridView(this);
-        grid.setNumColumns(4);
-        grid.setVerticalSpacing(dp(10));
-        grid.setHorizontalSpacing(dp(10));
+        // Kolom mengikuti lebar layar: ±1 kolom per 190dp, 4-8 kolom.
+        int cols = Math.round(dm.widthPixels / dm.density / 190f);
+        grid.setNumColumns(Math.max(4, Math.min(8, cols)));
+        grid.setVerticalSpacing(sdp(10));
+        grid.setHorizontalSpacing(sdp(10));
         grid.setAdapter(new BaseAdapter() {
             @Override
             public int getCount() { return apps.size(); }
@@ -70,15 +79,15 @@ public class AppListActivity extends Activity {
                 LinearLayout cell = new LinearLayout(AppListActivity.this);
                 cell.setOrientation(LinearLayout.VERTICAL);
                 cell.setGravity(Gravity.CENTER);
-                cell.setPadding(dp(8), dp(12), dp(8), dp(12));
+                cell.setPadding(sdp(8), sdp(12), sdp(8), sdp(12));
                 ImageView iv = new ImageView(AppListActivity.this);
                 iv.setImageDrawable(item.icon);
-                iv.setLayoutParams(new LinearLayout.LayoutParams(dp(54), dp(54)));
+                iv.setLayoutParams(new LinearLayout.LayoutParams(sdp(54), sdp(54)));
                 cell.addView(iv);
                 TextView tv = new TextView(AppListActivity.this);
                 tv.setText(item.label);
                 tv.setTextColor(Color.WHITE);
-                tv.setTextSize(15);
+                tv.setTextSize(15 * uiScale);
                 tv.setGravity(Gravity.CENTER);
                 tv.setMaxLines(2);
                 cell.addView(tv);
@@ -137,5 +146,9 @@ public class AppListActivity extends Activity {
 
     private int dp(int v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
+    private int sdp(int v) {
+        return Math.round(dp(v) * uiScale);
     }
 }
